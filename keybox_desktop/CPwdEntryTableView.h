@@ -26,14 +26,14 @@ protected:
     void contextMenuEvent(QContextMenuEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override {
         if (event->button() == Qt::LeftButton) {
-            m_dragStartPosition = event->pos();
+            m_dragStartPosition = event->position().toPoint();
         }
         QTableView::mousePressEvent(event);
     }
     void mouseMoveEvent(QMouseEvent *event) override {
         if (!(event->buttons() & Qt::LeftButton))
             return;
-        if ((event->pos() - m_dragStartPosition).manhattanLength() < QApplication::startDragDistance())
+        if ((event->position().toPoint() - m_dragStartPosition).manhattanLength() < QApplication::startDragDistance())
             return;
 
         QModelIndex index = indexAt(m_dragStartPosition);

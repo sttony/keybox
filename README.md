@@ -9,16 +9,23 @@ Keypass is good, except it is a little bit complex for me, and it doesn't have t
 # How to build
 ## Windows 
 1. install vcpkg
-2. vcpkg install openssl curl boost zlib qt5 pugixml
+2. vcpkg install openssl curl boost zlib qtbase[widgets] qtsvg pugixml
 3. Use CMake to generate and build the project.
 
 ## Linux 
-1. install openssl curl boost zlib qt5 pugixml with your package manager (apt, pacman, etc.)
+1. Install OpenSSL, curl, Boost, zlib, pugixml, and Qt 6 with the Widgets and Svg modules using your package manager (apt, pacman, etc.).
 2. Use CMake to generate and build the project.
 
 ## macOS
-1. install openssl curl boost zlib qt5 pugixml with brew
-2. Use CMake to generate and build the project.
+1. Install OpenSSL, curl, Boost, zlib, pugixml, and Qt 6 with the Widgets and Svg modules using Homebrew.
+2. Configure and build the project, setting `CMAKE_PREFIX_PATH` to the Qt 6 installation prefix and `CMAKE_OSX_SYSROOT` to the active macOS SDK:
+   ```bash
+   cmake -S . -B cmake-build-qt6 \
+     -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/macos \
+     -DCMAKE_OSX_SYSROOT="$(xcrun --show-sdk-path)"
+   cmake --build cmake-build-qt6 --target keyboxd
+   ```
+   If CMake has cached `Qt6_DIR-NOTFOUND` or an outdated `CMAKE_OSX_SYSROOT`, configure into a fresh build directory and supply the current Qt prefix and SDK path.
 
 ## iOS
 1. Configure the local vcpkg path for Xcode:

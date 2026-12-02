@@ -36,7 +36,7 @@ protected:
         if (event->mimeData()->hasFormat("application/x-keybox-entry-row")) {
             QByteArray data = event->mimeData()->data("application/x-keybox-entry-row");
             int row = data.toInt();
-            QModelIndex index = indexAt(event->pos());
+            QModelIndex index = indexAt(event->position().toPoint());
             if (index.isValid()) {
                 emit entryDropped(row, index);
                 event->acceptProposedAction();
