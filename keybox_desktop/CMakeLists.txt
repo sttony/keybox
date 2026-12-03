@@ -95,3 +95,38 @@ target_link_libraries(
         utilities
         Boost::filesystem
 )
+
+if(WIN32)
+    # Qt 6 loads the platform, style and SVG plugins at runtime, so deploy them next to keyboxd.exe.
+    get_target_property(_qt_core_type Qt6::Core TYPE)
+    if(_qt_core_type STREQUAL "SHARED_LIBRARY")
+        add_custom_command(TARGET keyboxd POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "$<TARGET_FILE:Qt6::Core>" "$<TARGET_FILE:Qt6::Gui>" "$<TARGET_FILE:Qt6::Widgets>" "$<TARGET_FILE:Qt6::Svg>"
+                "$<TARGET_FILE_DIR:keyboxd>"
+                VERBATIM
+        )
+        set(_keybox_qt_plugins
+                platforms:QWindowsIntegrationPlugin
+                styles:QWindowsVistaStylePlugin
+                styles:QModernWindowsStylePlugin
+                iconengines:QSvgIconPlugin
+                imageformats:QSvgPlugin
+        )
+        foreach(_plugin IN LISTS _keybox_qt_plugins)
+            string(REPLACE ":" ";" _plugin "${_plugin}")
+            list(GET _plugin 0 _plugin_dir)
+            list(GET _plugin 1 _plugin_target)
+            if(TARGET Qt6::${_plugin_target})
+                add_custom_command(TARGET keyboxd POST_BUILD
+                        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:keyboxd>/${_plugin_dir}"
+                        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "$<TARGET_FILE:Qt6::${_plugin_target}>" "$<TARGET_FILE_DIR:keyboxd>/${_plugin_dir}"
+                        VERBATIM
+                )
+            elseif(NOT _plugin_dir STREQUAL "styles")
+                message(WARNING "Qt6::${_plugin_target} not found; it will not be deployed next to keyboxd.exe")
+            endif()
+        endforeach()
+    endif()
+endif()
