@@ -34,13 +34,13 @@ def hasReleaseSigning = [
 
 android {
     namespace = 'com.keybox'
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "us.k3ybox.app"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 2
+        targetSdk = 36
+        versionCode = 4
         versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

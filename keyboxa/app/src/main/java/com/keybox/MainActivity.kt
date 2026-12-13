@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
 import android.widget.EditText
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.activity.viewModels
@@ -69,6 +70,17 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         val toolbarForeground = ContextCompat.getColor(this, R.color.toolbar_foreground)
         binding.toolbar.setTitleTextColor(toolbarForeground)
         toggle.drawerArrowDrawable.color = toolbarForeground
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                    binding.drawerLayout.closeDrawer(GravityCompat.START)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                    isEnabled = true
+                }
+            }
+        })
 
         binding.navView.setNavigationItemSelectedListener(this)
 
@@ -372,24 +384,40 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         return true
     }
 
-    override fun onBackPressed() {
-        if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
-            binding.drawerLayout.closeDrawer(GravityCompat.START)
-        } else {
-            super.onBackPressed()
-        }
-    }
-
     override fun onDestroy() {
         super.onDestroy()
         kbFile.destroy()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (viewModel.isFileLoaded.value == true && viewModel.isUnlocked.value != true) {
+            showUnlockPrompt()
+        }
+    }
+
     override fun onStop() {
         if (viewModel.isUnlocked.value == true) {
-            saveKeyboxFile()
+            if (saveKeyboxFile()) {
+                val lockedData = kbFile.lock()
+                if (lockedData != null) {
+                    loadedFileData = lockedData
+                    viewModel.setEntries(emptyList())
+                    viewModel.setGroups(emptyList())
+                    viewModel.setSelectedGroup(null)
+                    viewModel.setUnlocked(false)
+                }
+            }
         }
         super.onStop()
+    }
+
+    private fun showUnlockPrompt() {
+        if (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) !is UnlockFragment) {
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.nav_host_fragment, UnlockFragment())
+                .commit()
+        }
     }
 
     private companion object {
