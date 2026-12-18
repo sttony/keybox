@@ -28,6 +28,8 @@ class MainViewModel : ViewModel() {
     private val _loadError = MutableLiveData<String?>(null)
     val loadError: LiveData<String?> = _loadError
 
+    var backgroundedAtElapsedRealtime: Long? = null
+
     fun setEntries(newEntries: List<Entry>) {
         _entries.value = newEntries
     }

@@ -52,6 +52,15 @@ class SyncSettingsFragment : Fragment(), MenuProvider {
 
         binding.btnRegisterEmail.setOnClickListener { registerEmail() }
         binding.btnSetupNewClient.setOnClickListener { setupNewClient() }
+        binding.btnToggleDeleteAccountOptions.setOnClickListener {
+            val showOptions = binding.btnDeleteAccount.visibility != View.VISIBLE
+            binding.textDeleteAccountOptionsNote.visibility = if (showOptions) View.VISIBLE else View.GONE
+            binding.btnDeleteAccount.visibility = if (showOptions) View.VISIBLE else View.GONE
+            binding.btnToggleDeleteAccountOptions.setText(
+                if (showOptions) R.string.hide_delete_account_options
+                else R.string.show_delete_account_options
+            )
+        }
         binding.btnDeleteAccount.setOnClickListener { confirmDeleteAccount() }
 
         updateButtonStates()

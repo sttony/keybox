@@ -3,6 +3,9 @@ package com.keybox
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.MenuItem
 import android.view.View
 import android.widget.EditText
@@ -38,6 +41,8 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     private var drawerGroups: List<Group> = emptyList()
     private var isSyncing = false
     private var pendingExportData: ByteArray? = null
+    private val inactivityHandler = Handler(Looper.getMainLooper())
+    private val lockAfterInactivity = Runnable { lockIfInactiveLongEnough() }
 
     private val exportLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data
@@ -385,8 +390,21 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     }
 
     override fun onDestroy() {
+        inactivityHandler.removeCallbacks(lockAfterInactivity)
         super.onDestroy()
         kbFile.destroy()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        inactivityHandler.removeCallbacks(lockAfterInactivity)
+        val backgroundedAt = viewModel.backgroundedAtElapsedRealtime ?: return
+        val inactiveFor = SystemClock.elapsedRealtime() - backgroundedAt
+        if (inactiveFor >= INACTIVITY_LOCK_TIMEOUT_MS) {
+            lockVault()
+        } else {
+            viewModel.backgroundedAtElapsedRealtime = null
+        }
     }
 
     override fun onResume() {
@@ -398,18 +416,37 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
 
     override fun onStop() {
         if (viewModel.isUnlocked.value == true) {
-            if (saveKeyboxFile()) {
-                val lockedData = kbFile.lock()
-                if (lockedData != null) {
-                    loadedFileData = lockedData
-                    viewModel.setEntries(emptyList())
-                    viewModel.setGroups(emptyList())
-                    viewModel.setSelectedGroup(null)
-                    viewModel.setUnlocked(false)
-                }
+            saveKeyboxFile()
+            if (viewModel.backgroundedAtElapsedRealtime == null) {
+                viewModel.backgroundedAtElapsedRealtime = SystemClock.elapsedRealtime()
             }
+            inactivityHandler.removeCallbacks(lockAfterInactivity)
+            inactivityHandler.postDelayed(lockAfterInactivity, INACTIVITY_LOCK_TIMEOUT_MS)
         }
         super.onStop()
+    }
+
+    private fun lockIfInactiveLongEnough() {
+        val backgroundedAt = viewModel.backgroundedAtElapsedRealtime ?: return
+        val inactiveFor = SystemClock.elapsedRealtime() - backgroundedAt
+        if (inactiveFor < INACTIVITY_LOCK_TIMEOUT_MS) {
+            inactivityHandler.postDelayed(lockAfterInactivity, INACTIVITY_LOCK_TIMEOUT_MS - inactiveFor)
+            return
+        }
+        lockVault()
+    }
+
+    private fun lockVault() {
+        inactivityHandler.removeCallbacks(lockAfterInactivity)
+        viewModel.backgroundedAtElapsedRealtime = null
+        if (viewModel.isUnlocked.value != true || !saveKeyboxFile()) return
+
+        val lockedData = kbFile.lock() ?: return
+        loadedFileData = lockedData
+        viewModel.setEntries(emptyList())
+        viewModel.setGroups(emptyList())
+        viewModel.setSelectedGroup(null)
+        viewModel.setUnlocked(false)
     }
 
     private fun showUnlockPrompt() {
@@ -427,6 +464,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         const val KEY_DERIVATION_ROUNDS = 60000
         const val DRAWER_GROUP_MENU_GROUP_ID = 10
         const val DRAWER_GROUP_MENU_ID_BASE = 10_000
+        const val INACTIVITY_LOCK_TIMEOUT_MS = 5 * 60 * 1000L
     }
 
     private fun updateDrawerGroups(groups: List<Group>) {

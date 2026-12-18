@@ -62,6 +62,9 @@
     <string name="register_new_email">Register New Email</string>
     <string name="setup_new_client">Setup New Client</string>
     <string name="delete_account">Delete Account</string>
+    <string name="show_delete_account_options">Show account deletion options</string>
+    <string name="hide_delete_account_options">Hide account deletion options</string>
+    <string name="delete_account_options_note">Deleting the cloud account removes its remote account record and encrypted keybox data. Your local keybox stays on this device.</string>
     <string name="save">Save</string>
     <string name="success">Success</string>
     <string name="registering">Registering...</string>
